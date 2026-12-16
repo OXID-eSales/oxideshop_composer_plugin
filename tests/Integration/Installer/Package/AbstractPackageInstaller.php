@@ -9,14 +9,17 @@ declare(strict_types=1);
 
 namespace OxidEsales\ComposerPlugin\Tests\Integration\Installer\Package;
 
-use org\bovigo\vfs\vfsStream;
-use org\bovigo\vfs\vfsStreamDirectory;
+use OxidEsales\ComposerPlugin\Tests\TemporaryDirectoryTrait;
 use OxidEsales\ComposerPlugin\Utilities\VfsFileStructureOperator;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Path;
 
 abstract class AbstractPackageInstaller extends TestCase
 {
+    use TemporaryDirectoryTrait;
+
+    private string $rootDirectory;
+
     public function setUp(): void
     {
         $this->setupVirtualFileSystem();
@@ -24,9 +27,7 @@ abstract class AbstractPackageInstaller extends TestCase
 
     protected function setupVirtualFileSystem(): void
     {
-        vfsStream::setup(
-            'root',
-            777,
+        $this->rootDirectory = $this->createTemporaryDirectory(
             [
                 'vendor' => [],
                 'source' => [],
@@ -34,7 +35,7 @@ abstract class AbstractPackageInstaller extends TestCase
         );
     }
 
-    protected function setupVirtualProjectRoot($prefix, $input): vfsStreamDirectory
+    protected function setupVirtualProjectRoot($prefix, $input): void
     {
         $updated = [];
 
@@ -42,7 +43,7 @@ abstract class AbstractPackageInstaller extends TestCase
             $updated[Path::join($prefix, $path)] = $contents;
         }
 
-        return vfsStream::create(VfsFileStructureOperator::nest($updated));
+        $this->createDirectoryStructure($this->rootDirectory, VfsFileStructureOperator::nest($updated));
     }
 
     protected function getVirtualShopSourcePath(): string
@@ -57,7 +58,7 @@ abstract class AbstractPackageInstaller extends TestCase
 
     protected function getVirtualFileSystemRootPath($suffix = ''): string
     {
-        return Path::join(vfsStream::url('root'), $suffix);
+        return Path::join($this->rootDirectory, $suffix);
     }
 
     protected function assertVirtualFileExists($path): void

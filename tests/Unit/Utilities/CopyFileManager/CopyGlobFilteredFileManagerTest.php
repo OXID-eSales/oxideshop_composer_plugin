@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace OxidEsales\ComposerPlugin\Tests\Unit\Utilities\CopyFileManager;
 
-use org\bovigo\vfs\vfsStream;
+use OxidEsales\ComposerPlugin\Tests\TemporaryDirectoryTrait;
 use OxidEsales\ComposerPlugin\Utilities\CopyFileManager\CopyGlobFilteredFileManager;
 use OxidEsales\ComposerPlugin\Utilities\CopyFileManager\GlobMatcher\GlobListMatcher\GlobListMatcher;
 use OxidEsales\ComposerPlugin\Utilities\CopyFileManager\GlobMatcher\GlobMatcher;
@@ -28,6 +28,10 @@ use Symfony\Component\Filesystem\Path;
 #[CoversClass(GlobListMatcher::class)]
 class CopyGlobFilteredFileManagerTest extends TestCase
 {
+    use TemporaryDirectoryTrait;
+
+    private string $rootDirectory = '';
+
     /** @var array */
     private $filter = [];
 
@@ -302,8 +306,7 @@ class CopyGlobFilteredFileManagerTest extends TestCase
 
     protected function prepareVirtualFileSystem($inputStructure, $outputStructure)
     {
-        vfsStream::setup('root', 777);
-        vfsStream::create(
+        $this->rootDirectory = $this->createTemporaryDirectory(
             [
                 'src'  => $inputStructure,
                 'dest' => $outputStructure,
@@ -321,12 +324,12 @@ class CopyGlobFilteredFileManagerTest extends TestCase
 
     protected function getSourcePath($suffixForSource = null)
     {
-        return Path::join(vfsStream::url('root/src'), !is_null($suffixForSource) ? $suffixForSource : "");
+        return Path::join($this->rootDirectory, 'src', $suffixForSource ?? '');
     }
 
     protected function getDestinationPath($suffixForDestination = null)
     {
-        return Path::join(vfsStream::url('root/dest'), !is_null($suffixForDestination) ? $suffixForDestination : "");
+        return Path::join($this->rootDirectory, 'dest', $suffixForDestination ?? '');
     }
 
     protected function assertFilesExistInSource($paths)
